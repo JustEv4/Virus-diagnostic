@@ -1,6 +1,7 @@
 from sklearn.model_selection import train_test_split
 
 from core.dataset import DatasetParser
+from core.model import Model
 from core.LogisticRegressionModel import LogisticRegressionModel
 from pipeline.ClinicalPredictor import ClinicalPredictor
 from pipeline.VirusDiagnosisSystem import VirusDiagnosisSystem
@@ -22,8 +23,9 @@ class VirusModelBuilder:
         self.system.y_test = self.y_test
         return self
 
-    def build_model(self):
-        self.system.model = LogisticRegressionModel()
+    def build_model(self, model: Model = None):
+        # La stratégie est fournie par le client (régression par défaut).
+        self.system.model = model if model is not None else LogisticRegressionModel()
         self.system.model.train(self.X_train, self.y_train)
         return self
 

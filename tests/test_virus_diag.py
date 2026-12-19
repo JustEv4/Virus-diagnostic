@@ -2,6 +2,9 @@ import pandas as pd
 import pytest
 
 from core.dataset import DatasetParser
+from core.LogisticRegressionModel import LogisticRegressionModel
+from core.RandomForestModel import RandomForestModel
+from pipeline.VirusModelBuilder import VirusModelBuilder
 from pipeline.Trainer import Trainer
 from pipeline.ClinicalPredictor import ClinicalPredictor
 
@@ -33,3 +36,22 @@ def test_predictor_threshold(threshold, expected):
     model, X_test, _ = Trainer(DATA).train()
     predictor = ClinicalPredictor(model, threshold)
     assert predictor.diagnose(X_test.iloc[:1]) == expected
+
+
+@pytest.mark.parametrize("model_class", [LogisticRegressionModel, RandomForestModel])
+def test_model_strategy(model_class):
+    strategy = model_class()
+    model, X_test, _ = Trainer(DATA).train(model=strategy)
+    assert model is strategy
+    assert 0.0 <= model.predict_proba(X_test.iloc[:1])[0][1] <= 1.0
+
+    system = (
+        VirusModelBuilder(DATA)
+        .build_data()
+        .build_model(model_class())
+        .build_predictor()
+        .get_result()
+    )
+    assert isinstance(system.model, model_class)
+    assert system.predictor.model is system.model
+    assert system.predictor.diagnose(system.X_test.iloc[:1]) in ("infecté", "sain")
